@@ -164,9 +164,3 @@ lib/
 supabase/                    # Ordered PostgreSQL schema & migrations (001–008)
 tests/                       # Authenticated RLS, booking-rules, and cancel suites
 ```
-
----
-
-## Author
-
-**Sadiq Ibrahim ("Spectre")** — B.Sc. Information and Communication Technology, Northwest University, Kano.
