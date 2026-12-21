@@ -1,20 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CancelBookingButton } from "@/components/bookings/CancelBookingButton";
+import {
+  ClubBookingList,
+  type ClubBookingListItem,
+  type ClubBookingStatus,
+} from "@/components/bookings/ClubBookingList";
 import { formatClubStatus, formatRole } from "@/lib/format/labels";
 import { createClient } from "@/lib/supabase/server";
-
-type BookingStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "cancelled"
-  | "no_show";
 
 type ClubBookingRow = {
   id: string;
   title: string;
-  status: BookingStatus;
+  status: ClubBookingStatus;
   decision_reason: string | null;
   created_at: string;
   room_name: string;
@@ -48,91 +45,6 @@ function formatBookingWindow(startsAt: string, endsAt: string): string {
   return `${bookingDateFormatter.format(start)} · ${bookingTimeFormatter.format(start)}–${bookingTimeFormatter.format(end)}`;
 }
 
-function BookingStatusBadge({ status }: { status: BookingStatus }) {
-  if (status === "pending") {
-    return (
-      <span
-        role="status"
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-warning-100 px-2.5 py-0.5 text-label-md text-warning-700"
-      >
-        <span
-          className="material-symbols-outlined text-[14px]"
-          aria-hidden="true"
-        >
-          schedule
-        </span>
-        <span>Pending</span>
-      </span>
-    );
-  }
-
-  if (status === "approved") {
-    return (
-      <span
-        role="status"
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-100 px-2.5 py-0.5 text-label-md text-success-700"
-      >
-        <span
-          className="material-symbols-outlined text-[14px]"
-          aria-hidden="true"
-        >
-          check_circle
-        </span>
-        <span>Approved</span>
-      </span>
-    );
-  }
-
-  if (status === "rejected") {
-    return (
-      <span
-        role="status"
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-danger-100 px-2.5 py-0.5 text-label-md text-danger-700"
-      >
-        <span
-          className="material-symbols-outlined text-[14px]"
-          aria-hidden="true"
-        >
-          cancel
-        </span>
-        <span>Rejected</span>
-      </span>
-    );
-  }
-
-  if (status === "no_show") {
-    return (
-      <span
-        role="status"
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-danger-100 px-2.5 py-0.5 text-label-md text-danger-700"
-      >
-        <span
-          className="material-symbols-outlined text-[14px]"
-          aria-hidden="true"
-        >
-          error
-        </span>
-        <span>No-show</span>
-      </span>
-    );
-  }
-
-  return (
-    <span
-      role="status"
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-0.5 text-label-md text-neutral-600"
-    >
-      <span
-        className="material-symbols-outlined text-[14px]"
-        aria-hidden="true"
-      >
-        block
-      </span>
-      <span>Cancelled</span>
-    </span>
-  );
-}
-
 export default async function ClubDashboardPage({
   searchParams,
 }: {
@@ -150,15 +62,25 @@ export default async function ClubDashboardPage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, club_id")
+    .select("full_name, role, club_id, registration_number, department, phone_number")
     .eq("id", user.id)
     .maybeSingle();
 
-  let club: { name: string; status: string; created_at: string } | null = null;
+  let club: {
+    name: string;
+    status: string;
+    created_at: string;
+    no_show_count: number;
+    faculty_or_department: string | null;
+    category: string | null;
+    description: string | null;
+  } | null = null;
   if (profile?.club_id) {
     const { data: clubRow } = await supabase
       .from("clubs")
-      .select("name, status, created_at")
+      .select(
+        "name, status, created_at, no_show_count, faculty_or_department, category, description"
+      )
       .eq("id", profile.club_id)
       .maybeSingle();
     club = clubRow;
@@ -388,6 +310,33 @@ export default async function ClubDashboardPage({
     (bookingRows as ClubBookingRow[] | null) ?? [];
   const nowMs = Date.now();
 
+  const upcomingApproved = bookings
+    .filter(
+      (b) => b.status === "approved" && new Date(b.starts_at).getTime() > nowMs
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()
+    );
+  const nextApprovedEvent = upcomingApproved[0] ?? null;
+  const pendingCount = bookings.filter((b) => b.status === "pending").length;
+  const approvedTotal = bookings.filter((b) => b.status === "approved").length;
+
+  const listItems: ClubBookingListItem[] = bookings.map((row) => {
+    const cancellable = row.status === "pending" || row.status === "approved";
+    const startsInMs = new Date(row.starts_at).getTime() - nowMs;
+    return {
+      id: row.id,
+      title: row.title,
+      status: row.status,
+      decision_reason: row.decision_reason,
+      room_name: row.room_name,
+      formattedWindow: formatBookingWindow(row.starts_at, row.ends_at),
+      showCancel: cancellable && startsInMs > 0,
+      withinOneHour: startsInMs <= 60 * 60 * 1000,
+    };
+  });
+
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
       {/* Page Header + Primary CTA */}
@@ -428,13 +377,14 @@ export default async function ClubDashboardPage({
           </div>
 
           <p className="text-body-md text-neutral-600">
-            Track your club&apos;s recent venue requests or reserve a new venue.
+            Monitor your organization&apos;s venue reservations, review
+            administrative decisions, or submit a new booking request.
           </p>
         </div>
 
         <Link
           href="/bookings/new"
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded bg-primary-700 px-4 py-2.5 text-label-lg text-white transition-colors duration-100 ease-out hover:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 motion-reduce:transition-none sm:w-auto"
+          className="inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded bg-primary-700 px-4 py-2.5 text-label-lg text-white transition-colors duration-100 ease-out hover:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 motion-reduce:transition-none sm:w-auto"
         >
           <span
             className="material-symbols-outlined text-[18px]"
@@ -460,8 +410,8 @@ export default async function ClubDashboardPage({
               check_circle
             </span>
             <span>
-              Your booking request has been submitted and is now pending
-              administrator review.
+              Your venue booking request has been submitted and is now awaiting
+              administrative review.
             </span>
           </div>
           <Link
@@ -473,88 +423,217 @@ export default async function ClubDashboardPage({
         </div>
       ) : null}
 
-      {/* Recent Booking Requests Card */}
-      <section className="overflow-hidden rounded border border-neutral-300 bg-surface">
-        <div className="border-b border-neutral-300 px-4 py-3.5 sm:px-6 sm:py-4">
-          <h2 className="text-title-md text-neutral-900">
-            Recent booking requests
-          </h2>
+      {/* KPI Summary Strip */}
+      <section
+        aria-label="Organization reservation metrics"
+        className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+      >
+        <div className="flex flex-col gap-1.5 rounded border border-neutral-300 bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-neutral-600">
+              Upcoming approved
+            </span>
+            <span
+              className="material-symbols-outlined text-[18px] text-success-700"
+              aria-hidden="true"
+            >
+              event_available
+            </span>
+          </div>
+          <span className="font-mono text-headline-md text-neutral-900 tabular-nums">
+            {upcomingApproved.length}
+          </span>
+          <span className="text-label-sm text-neutral-600">
+            {approvedTotal} total approved
+          </span>
         </div>
 
-        {bookings.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 p-6 text-center sm:p-8">
-            <span className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded bg-neutral-100 text-neutral-600">
-              <span
-                className="material-symbols-outlined text-[20px]"
-                aria-hidden="true"
-              >
-                event
-              </span>
+        <div className="flex flex-col gap-1.5 rounded border border-neutral-300 bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-neutral-600">
+              Awaiting review
             </span>
-            <h3 className="text-title-md text-neutral-900">
-              You have no booking requests yet
-            </h3>
-            <p className="max-w-md text-body-md text-neutral-600">
-              Select New booking request above to check venue availability and
-              submit your organization&apos;s first venue reservation.
-            </p>
+            <span
+              className="material-symbols-outlined text-[18px] text-warning-700"
+              aria-hidden="true"
+            >
+              schedule
+            </span>
           </div>
-        ) : (
-          <ul className="divide-y divide-neutral-300">
-            {bookings.map((row) => {
-              const cancellable =
-                row.status === "pending" || row.status === "approved";
-              const startsInMs = new Date(row.starts_at).getTime() - nowMs;
-              const showCancel = cancellable && startsInMs > 0;
-              const withinOneHour = startsInMs <= 60 * 60 * 1000;
+          <span className="font-mono text-headline-md text-neutral-900 tabular-nums">
+            {pendingCount}
+          </span>
+          <span className="text-label-sm text-neutral-600">
+            Pending facility decision
+          </span>
+        </div>
 
-              return (
-                <li
-                  key={row.id}
-                  className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:px-6"
-                >
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="text-title-md text-neutral-900">
-                        {row.title}
-                      </span>
-                      <BookingStatusBadge status={row.status} />
-                    </div>
-                    <p className="text-body-md text-neutral-600">
-                      {row.room_name} ·{" "}
-                      <span className="font-mono text-label-md text-neutral-600 tabular-nums">
-                        {formatBookingWindow(row.starts_at, row.ends_at)}
-                      </span>
-                    </p>
-                    {row.decision_reason ? (
-                      <p className="text-body-md text-neutral-600">
-                        {row.status === "rejected"
-                          ? `Reason: ${row.decision_reason}`
-                          : row.decision_reason}
-                      </p>
-                    ) : null}
-                  </div>
+        <div className="flex flex-col gap-1.5 rounded border border-neutral-300 bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-neutral-600">
+              Total submissions
+            </span>
+            <span
+              className="material-symbols-outlined text-[18px] text-primary-700"
+              aria-hidden="true"
+            >
+              description
+            </span>
+          </div>
+          <span className="font-mono text-headline-md text-neutral-900 tabular-nums">
+            {bookings.length}
+          </span>
+          <span className="text-label-sm text-neutral-600">
+            All recorded requests
+          </span>
+        </div>
 
-                  {showCancel ? (
-                    <div className="shrink-0">
-                      <CancelBookingButton
-                        bookingId={row.id}
-                        title={row.title}
-                        disabled={withinOneHour}
-                        disabledReason={
-                          withinOneHour
-                            ? "Starts within one hour. Contact an administrator to cancel."
-                            : ""
-                        }
-                      />
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <div className="flex flex-col gap-1.5 rounded border border-neutral-300 bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-label-md text-neutral-600">
+              Organization standing
+            </span>
+            <span
+              className="material-symbols-outlined text-[18px] text-primary-700"
+              aria-hidden="true"
+            >
+              verified_user
+            </span>
+          </div>
+          <span className="text-title-md text-neutral-900">
+            {club.no_show_count === 0 ? "Good standing" : "Notice on file"}
+          </span>
+          <span className="font-mono text-label-sm text-neutral-600 tabular-nums">
+            {club.no_show_count}{" "}
+            {club.no_show_count === 1 ? "no-show" : "no-shows"}
+          </span>
+        </div>
       </section>
+
+      {/* Organization Profile & Next Event / Policy Row */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-3 rounded border border-neutral-300 bg-surface p-4 sm:p-5 lg:col-span-7">
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-300 pb-2.5">
+            <h2 className="text-title-md text-neutral-900">
+              Organization profile
+            </h2>
+            <span className="font-mono text-label-sm text-neutral-600 tabular-nums">
+              Registered {submittedDateFormatter.format(new Date(club.created_at))}
+            </span>
+          </div>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <dt className="text-label-sm text-neutral-600">Category</dt>
+              <dd className="text-body-md text-neutral-900">
+                {club.category ?? "Student Organization"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-neutral-600">
+                Host Faculty / Department
+              </dt>
+              <dd className="text-body-md text-neutral-900">
+                {club.faculty_or_department ?? "University-wide"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-neutral-600">
+                Registered Lead
+              </dt>
+              <dd className="text-body-md text-neutral-900">
+                {displayName}
+                {profile?.registration_number ? (
+                  <span className="ml-1.5 font-mono text-label-sm text-neutral-600">
+                    ({profile.registration_number})
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-neutral-600">
+                Lead Department
+              </dt>
+              <dd className="text-body-md text-neutral-900">
+                {profile?.department ?? "Not specified"}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="flex flex-col justify-between gap-3 rounded border border-neutral-300 bg-surface p-4 sm:p-5 lg:col-span-5">
+          {nextApprovedEvent ? (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-label-md uppercase tracking-wider text-primary-700">
+                  Next confirmed event
+                </span>
+                <Link
+                  href={`/bookings/${nextApprovedEvent.id}`}
+                  className="text-title-lg text-neutral-900 hover:text-primary-700 hover:underline"
+                >
+                  {nextApprovedEvent.title}
+                </Link>
+                <p className="text-body-md text-neutral-600">
+                  {nextApprovedEvent.room_name}
+                </p>
+                <p className="font-mono text-label-md text-neutral-900 tabular-nums">
+                  {formatBookingWindow(
+                    nextApprovedEvent.starts_at,
+                    nextApprovedEvent.ends_at
+                  )}
+                </p>
+              </div>
+              <Link
+                href={`/bookings/${nextApprovedEvent.id}`}
+                className="inline-flex w-fit cursor-pointer items-center gap-1 text-label-lg text-primary-700 hover:underline"
+              >
+                <span>View reservation receipt</span>
+                <span
+                  className="material-symbols-outlined text-[16px]"
+                  aria-hidden="true"
+                >
+                  arrow_forward
+                </span>
+              </Link>
+            </>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <span className="text-label-md uppercase tracking-wider text-primary-700">
+                Booking rules
+              </span>
+              <ul className="flex flex-col gap-2 text-body-md text-neutral-600">
+                <li className="flex items-start gap-2">
+                  <span
+                    className="material-symbols-outlined mt-0.5 shrink-0 text-[16px] text-primary-700"
+                    aria-hidden="true"
+                  >
+                    lock_clock
+                  </span>
+                  <span>
+                    Every approved booking includes a 15-minute gap afterward for
+                    setup and cleanup.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span
+                    className="material-symbols-outlined mt-0.5 shrink-0 text-[16px] text-primary-700"
+                    aria-hidden="true"
+                  >
+                    event_busy
+                  </span>
+                  <span>
+                    You can cancel a booking online up to 1 hour before it
+                    starts.
+                  </span>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Filterable Reservation History */}
+      <ClubBookingList bookings={listItems} />
     </div>
   );
 }

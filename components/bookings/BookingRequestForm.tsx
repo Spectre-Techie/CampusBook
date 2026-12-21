@@ -43,11 +43,19 @@ type AvailabilityState = {
 
 const INITIAL_FORM_STATE: BookingFormState = { error: null };
 
+function formatDuration(minutes: number): string {
+  const hrs = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+  if (hrs === 0) return `${mins} min`;
+  if (mins === 0) return `${hrs} ${hrs === 1 ? "hr" : "hrs"}`;
+  return `${hrs} ${hrs === 1 ? "hr" : "hrs"} ${mins} min`;
+}
+
 export function BookingRequestForm({ rooms, today }: BookingRequestFormProps) {
-  const [roomId, setRoomId] = useState<string>(rooms[0]?.id ?? "");
-  const [date, setDate] = useState<string>(today);
-  const [startTime, setStartTime] = useState<string>("09:00");
-  const [endTime, setEndTime] = useState<string>("10:00");
+  const [roomId, setRoomId] = useState<string>("");
+  const [date, setDate] = useState<string>("");
+  const [startTime, setStartTime] = useState<string>("");
+  const [endTime, setEndTime] = useState<string>("");
   const [clock] = useState<Date>(() => new Date());
 
   const queryKey = roomId && date ? `${roomId}:${date}` : "";
@@ -104,20 +112,36 @@ export function BookingRequestForm({ rooms, today }: BookingRequestFormProps) {
   }, [roomId, date]);
 
   const selectedRoom = rooms.find((room) => room.id === roomId) ?? null;
+  const hasVenueAndDate = Boolean(roomId && date);
+  const hasCompleteWindow = Boolean(date && startTime && endTime);
   const isLoadingAvailability =
     Boolean(queryKey) && availability.key !== queryKey;
   const busy = availability.key === queryKey ? availability.busy : [];
   const availabilityError =
     availability.key === queryKey ? availability.error : null;
 
-  const start = campusInstant(date, startTime);
-  const end = campusInstant(date, endTime);
-  const windowError = validateWindow(start, end, clock);
-  const conflict = !windowError && hasConflict(start, end, busy);
-  const withinCancelLock = !windowError && isWithinCancelLock(start, clock);
+  const start = hasCompleteWindow ? campusInstant(date, startTime) : null;
+  const end = hasCompleteWindow ? campusInstant(date, endTime) : null;
+  const windowError =
+    start && end ? validateWindow(start, end, clock) : null;
+  const conflict =
+    Boolean(start && end) &&
+    !windowError &&
+    hasConflict(start!, end!, busy);
+  const withinCancelLock =
+    Boolean(start) && !windowError && isWithinCancelLock(start!, clock);
+  const durationMinutes =
+    start && end && !windowError
+      ? (end.getTime() - start.getTime()) / 60_000
+      : null;
+  const bufferEnd =
+    end && !windowError
+      ? new Date(end.getTime() + BUFFER_MINUTES * 60_000)
+      : null;
 
   const canSubmit =
-    Boolean(roomId) &&
+    hasVenueAndDate &&
+    hasCompleteWindow &&
     !isLoadingAvailability &&
     !windowError &&
     !conflict;
@@ -188,6 +212,7 @@ export function BookingRequestForm({ rooms, today }: BookingRequestFormProps) {
                 }
                 className="min-h-[40px] w-full cursor-pointer rounded border border-neutral-300 bg-surface px-3 py-2 text-body-md text-neutral-900 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700"
               >
+                <option value="">Select a campus venue</option>
                 {rooms.map((room) => (
                   <option key={room.id} value={room.id}>
                     {room.name}
@@ -254,7 +279,20 @@ export function BookingRequestForm({ rooms, today }: BookingRequestFormProps) {
               Scheduled blocks
             </span>
 
-            {isLoadingAvailability ? (
+            {!hasVenueAndDate ? (
+              <div className="flex items-start gap-2.5 rounded border border-neutral-300 bg-neutral-50 px-3.5 py-3 text-body-md text-neutral-600">
+                <span
+                  className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-neutral-600"
+                  aria-hidden="true"
+                >
+                  calendar_today
+                </span>
+                <span>
+                  Select a campus venue and date above to view scheduled
+                  reservations and blackout windows.
+                </span>
+              </div>
+            ) : isLoadingAvailability ? (
               <div
                 role="status"
                 aria-busy="true"
@@ -366,7 +404,29 @@ export function BookingRequestForm({ rooms, today }: BookingRequestFormProps) {
         </div>
 
         {/* Live Window / Conflict Banner */}
-        {windowError ? (
+        {!hasVenueAndDate || !hasCompleteWindow ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded border border-neutral-300 bg-neutral-50 px-4 py-3 text-neutral-900"
+          >
+            <span
+              className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-primary-700"
+              aria-hidden="true"
+            >
+              info
+            </span>
+            <div className="flex flex-col">
+              <span className="text-label-lg">
+                Select a venue, date, and time window
+              </span>
+              <span className="text-body-md text-neutral-600">
+                Availability and the {BUFFER_MINUTES}-minute transition buffer
+                will be verified automatically once all scheduling fields are
+                entered.
+              </span>
+            </div>
+          </div>
+        ) : windowError ? (
           <div
             role="alert"
             className="flex items-start gap-2.5 rounded border border-danger-700/30 bg-danger-100 px-4 py-3 text-danger-700"
@@ -421,7 +481,7 @@ export function BookingRequestForm({ rooms, today }: BookingRequestFormProps) {
               </span>
             </div>
           </div>
-        ) : !isLoadingAvailability ? (
+        ) : !isLoadingAvailability && start && end ? (
           <div
             role="status"
             className="flex items-start gap-2.5 rounded border border-success-700/30 bg-success-100 px-4 py-3 text-success-700"
@@ -434,11 +494,12 @@ export function BookingRequestForm({ rooms, today }: BookingRequestFormProps) {
             </span>
             <div className="flex flex-col">
               <span className="text-label-lg">
-                Slot available — 15-minute buffer clear
+                Time window available — {BUFFER_MINUTES}-minute buffer clear
               </span>
-              <span className="text-body-md tabular-nums">
-                {formatCampusDateTime(start)} – {formatCampusTime(end)} (campus
-                time).
+              <span className="font-mono text-label-md tabular-nums">
+                {formatCampusDateTime(start)} – {formatCampusTime(end)}
+                {durationMinutes ? ` (${formatDuration(durationMinutes)}` : ""}
+                {bufferEnd ? ` · Buffer ends ${formatCampusTime(bufferEnd)})` : ")"}
               </span>
             </div>
           </div>

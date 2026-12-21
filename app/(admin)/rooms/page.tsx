@@ -157,7 +157,7 @@ export default async function AdminRoomsPage({
               type="text"
               autoComplete="off"
               required
-              placeholder="Lecture hall 204"
+              placeholder="e.g., Senate Lecture Hall 204"
               className="w-full rounded border border-neutral-300 bg-surface px-3 py-2 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus:outline-none focus:ring-1 focus:ring-primary-700"
             />
           </div>
@@ -215,7 +215,7 @@ export default async function AdminRoomsPage({
               name="amenities"
               type="text"
               autoComplete="off"
-              placeholder="Projector, Mic, Wi-Fi"
+              placeholder="e.g., Dual Projector, Podium Microphone, Wi-Fi"
               className="w-full rounded border border-neutral-300 bg-surface px-3 py-2 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus:outline-none focus:ring-1 focus:ring-primary-700"
             />
           </div>

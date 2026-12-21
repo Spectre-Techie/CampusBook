@@ -151,10 +151,14 @@ export default async function AdminRequestsPage() {
       total: 0,
       approved: 0,
       pending: 0,
+      rejected: 0,
+      cancelled: 0,
     };
     entry.total += 1;
     if (row.status === "approved") entry.approved += 1;
     if (row.status === "pending") entry.pending += 1;
+    if (row.status === "rejected") entry.rejected += 1;
+    if (row.status === "cancelled") entry.cancelled += 1;
     venueMap.set(row.roomName, entry);
   }
 

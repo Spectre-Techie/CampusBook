@@ -5,6 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signUp } from "@/lib/auth/actions";
 
+const ORGANIZATION_CATEGORIES = [
+  "Academic Society",
+  "Arts & Culture",
+  "Sports & Recreation",
+  "Community Service",
+  "Faith & Values",
+  "Student Governance",
+  "Other",
+] as const;
+
+const INPUT_CLASS =
+  "w-full rounded border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60";
+
 export default function RegisterPage() {
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -62,7 +75,13 @@ export default function RegisterPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-5 sm:gap-6">
+      <div
+        className={
+          isSubmittedPendingApproval
+            ? "mx-auto flex w-full max-w-md flex-col gap-5 sm:gap-6"
+            : "mx-auto flex w-full max-w-xl flex-col gap-5 sm:gap-6"
+        }
+      >
         {/* Brand Mark */}
         <div className="flex flex-col items-center gap-2 text-center">
           <Link
@@ -87,7 +106,7 @@ export default function RegisterPage() {
           /* Post-Signup Confirmation Card */
           <section
             aria-live="polite"
-            className="flex flex-col gap-4 rounded border border-neutral-300 bg-white p-5 sm:gap-5 sm:p-8"
+            className="flex flex-col gap-4 rounded border border-neutral-300 bg-surface p-5 sm:gap-5 sm:p-8"
           >
             <div className="flex items-center justify-between gap-4">
               <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-warning-100 text-warning-700 sm:h-11 sm:w-11">
@@ -115,12 +134,13 @@ export default function RegisterPage() {
 
             <div className="flex flex-col gap-1.5 text-center sm:gap-2">
               <h1 className="text-headline-md text-neutral-900">
-                Account created
+                Registration submitted
               </h1>
               <p className="text-body-md text-pretty text-neutral-600">
-                Your club has been registered and is awaiting review. Once an
-                administrator approves it, you&apos;ll be able to submit venue
-                booking requests.
+                Your student organization registration has been recorded and is
+                awaiting administrative verification. Once a Super Administrator
+                approves your submission, venue booking privileges will be
+                enabled.
               </p>
             </div>
 
@@ -129,8 +149,8 @@ export default function RegisterPage() {
                 What happens next?
               </span>
               <p className="text-body-md text-neutral-600">
-                If email confirmation is enabled, confirm the link sent to your
-                inbox before signing in.
+                If email confirmation is enabled, please confirm the
+                verification link sent to your inbox before signing in.
               </p>
             </div>
 
@@ -145,15 +165,15 @@ export default function RegisterPage() {
           </section>
         ) : (
           /* Centered Registration Card */
-          <section className="flex flex-col gap-5 rounded border border-neutral-300 bg-white p-5 sm:gap-6 sm:p-8">
+          <section className="flex flex-col gap-5 rounded border border-neutral-300 bg-surface p-5 sm:gap-6 sm:p-8">
             <div className="flex flex-col gap-1 text-center">
               <h1 className="text-headline-md text-neutral-900">
-                Register your club
+                Register your student organization
               </h1>
               <p className="text-pretty text-body-md text-neutral-600">
-                Create an account for your student organization. An
-                administrator will verify your club before booking access is
-                enabled.
+                Provide your institutional credentials and organization details.
+                A Super Administrator will verify this information before
+                activating venue booking access.
               </p>
             </div>
 
@@ -176,152 +196,299 @@ export default function RegisterPage() {
 
             <form
               onSubmit={handleSubmit}
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-6"
               noValidate
             >
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="full_name"
-                  className="text-label-lg text-neutral-900"
-                >
-                  Full name
-                </label>
-                <input
-                  id="full_name"
-                  name="full_name"
-                  type="text"
-                  autoComplete="name"
-                  required
-                  disabled={isPending}
-                  placeholder="Amina Bello"
-                  className="w-full rounded border border-neutral-300 bg-white px-3.5 py-2.5 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
-                />
-              </div>
+              {/* Section 1: Student Leader Details */}
+              <fieldset className="flex flex-col gap-4 border-t border-neutral-300 pt-4">
+                <legend className="pr-2 text-label-md uppercase tracking-wider text-primary-700">
+                  1. Student Leader Details
+                </legend>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="club_name"
-                  className="text-label-lg text-neutral-900"
-                >
-                  Club name
-                </label>
-                <input
-                  id="club_name"
-                  name="club_name"
-                  type="text"
-                  required
-                  disabled={isPending}
-                  placeholder="Engineering Student Society (NASES)"
-                  className="w-full rounded border border-neutral-300 bg-white px-3.5 py-2.5 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
-                />
-              </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="full_name"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Full name
+                    </label>
+                    <input
+                      id="full_name"
+                      name="full_name"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      disabled={isPending}
+                      placeholder="e.g., Amina Bello"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="email"
-                  className="text-label-lg text-neutral-900"
-                >
-                  Email address
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  disabled={isPending}
-                  placeholder="you@example.com"
-                  className="w-full rounded border border-neutral-300 bg-white px-3.5 py-2.5 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
-                />
-              </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="registration_number"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Registration number
+                    </label>
+                    <input
+                      id="registration_number"
+                      name="registration_number"
+                      type="text"
+                      required
+                      disabled={isPending}
+                      placeholder="e.g., UG21/ICT/1042"
+                      className={`${INPUT_CLASS} font-mono`}
+                    />
+                  </div>
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="password"
-                  className="text-label-lg text-neutral-900"
-                >
-                  Password
-                </label>
-                <div className="relative">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="department"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Academic department
+                    </label>
+                    <input
+                      id="department"
+                      name="department"
+                      type="text"
+                      required
+                      disabled={isPending}
+                      placeholder="e.g., Computer Science"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="phone_number"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Phone number
+                    </label>
+                    <input
+                      id="phone_number"
+                      name="phone_number"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      disabled={isPending}
+                      placeholder="e.g., +234 803 000 0000"
+                      className={`${INPUT_CLASS} font-mono`}
+                    />
+                  </div>
+                </div>
+              </fieldset>
+
+              {/* Section 2: Student Organization Details */}
+              <fieldset className="flex flex-col gap-4 border-t border-neutral-300 pt-4">
+                <legend className="pr-2 text-label-md uppercase tracking-wider text-primary-700">
+                  2. Organization Profile
+                </legend>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="club_name"
+                    className="text-label-lg text-neutral-900"
+                  >
+                    Organization name
+                  </label>
                   <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
+                    id="club_name"
+                    name="club_name"
+                    type="text"
                     required
                     disabled={isPending}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 8 characters"
-                    className="w-full rounded border border-neutral-300 bg-white py-2.5 pl-3.5 pr-11 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    placeholder="e.g., Engineering Student Society (NASES)"
+                    className={INPUT_CLASS}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    aria-pressed={showPassword}
-                    disabled={isPending}
-                    className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r px-3 text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
-                  >
-                    <span
-                      className="material-symbols-outlined text-[18px]"
-                      aria-hidden="true"
-                    >
-                      {showPassword ? "visibility_off" : "visibility"}
-                    </span>
-                  </button>
                 </div>
-              </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="confirm_password"
-                  className="text-label-lg text-neutral-900"
-                >
-                  Confirm password
-                </label>
-                <div className="relative">
-                  <input
-                    id="confirm_password"
-                    name="confirm_password"
-                    type={showConfirmPassword ? "text" : "password"}
-                    autoComplete="new-password"
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="faculty_or_department"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Host faculty / department
+                    </label>
+                    <input
+                      id="faculty_or_department"
+                      name="faculty_or_department"
+                      type="text"
+                      required
+                      disabled={isPending}
+                      placeholder="e.g., Faculty of Computing"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="club_category"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Category
+                    </label>
+                    <select
+                      id="club_category"
+                      name="club_category"
+                      required
+                      defaultValue=""
+                      disabled={isPending}
+                      className={`${INPUT_CLASS} cursor-pointer`}
+                    >
+                      <option value="" disabled>
+                        Select a category
+                      </option>
+                      {ORGANIZATION_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="club_description"
+                    className="text-label-lg text-neutral-900"
+                  >
+                    Organization purpose
+                  </label>
+                  <textarea
+                    id="club_description"
+                    name="club_description"
+                    rows={3}
+                    maxLength={500}
                     required
                     disabled={isPending}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    onBlur={handleConfirmBlur}
-                    placeholder="Re-enter your password"
-                    className="w-full rounded border border-neutral-300 bg-white py-2.5 pl-3.5 pr-11 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    placeholder="Briefly describe your organization's activities and typical campus events."
+                    className={INPUT_CLASS}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    aria-label={
-                      showConfirmPassword
-                        ? "Hide confirm password"
-                        : "Show confirm password"
-                    }
-                    aria-pressed={showConfirmPassword}
-                    disabled={isPending}
-                    className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r px-3 text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
-                  >
-                    <span
-                      className="material-symbols-outlined text-[18px]"
-                      aria-hidden="true"
-                    >
-                      {showConfirmPassword ? "visibility_off" : "visibility"}
-                    </span>
-                  </button>
                 </div>
-              </div>
+              </fieldset>
+
+              {/* Section 3: Account Credentials */}
+              <fieldset className="flex flex-col gap-4 border-t border-neutral-300 pt-4">
+                <legend className="pr-2 text-label-md uppercase tracking-wider text-primary-700">
+                  3. Account Credentials
+                </legend>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="email"
+                    className="text-label-lg text-neutral-900"
+                  >
+                    Email address
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    disabled={isPending}
+                    placeholder="name@university.edu"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="password"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        disabled={isPending}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Minimum 8 characters"
+                        className="w-full rounded border border-neutral-300 bg-neutral-50 py-2.5 pl-3.5 pr-11 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
+                        aria-pressed={showPassword}
+                        disabled={isPending}
+                        className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r px-3 text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                      >
+                        <span
+                          className="material-symbols-outlined text-[18px]"
+                          aria-hidden="true"
+                        >
+                          {showPassword ? "visibility_off" : "visibility"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="confirm_password"
+                      className="text-label-lg text-neutral-900"
+                    >
+                      Confirm password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="confirm_password"
+                        name="confirm_password"
+                        type={showConfirmPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        disabled={isPending}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        onBlur={handleConfirmBlur}
+                        placeholder="Re-enter your password"
+                        className="w-full rounded border border-neutral-300 bg-neutral-50 py-2.5 pl-3.5 pr-11 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={
+                          showConfirmPassword
+                            ? "Hide confirm password"
+                            : "Show confirm password"
+                        }
+                        aria-pressed={showConfirmPassword}
+                        disabled={isPending}
+                        className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r px-3 text-neutral-600 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                      >
+                        <span
+                          className="material-symbols-outlined text-[18px]"
+                          aria-hidden="true"
+                        >
+                          {showConfirmPassword ? "visibility_off" : "visibility"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
 
               <button
                 type="submit"
                 disabled={isPending}
-                className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded bg-primary-700 px-4 py-2.5 text-label-lg text-white transition-colors duration-100 ease-out hover:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary-700 motion-reduce:transition-none sm:mt-2"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded bg-primary-700 px-4 py-2.5 text-label-lg text-white transition-colors duration-100 ease-out hover:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary-700 motion-reduce:transition-none"
               >
                 <span
                   className="material-symbols-outlined text-[18px]"
@@ -330,7 +497,9 @@ export default function RegisterPage() {
                   group_add
                 </span>
                 <span>
-                  {isPending ? "Creating account..." : "Create account"}
+                  {isPending
+                    ? "Submitting registration..."
+                    : "Submit registration"}
                 </span>
               </button>
             </form>

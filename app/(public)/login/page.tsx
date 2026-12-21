@@ -52,11 +52,11 @@ export default function LoginPage() {
         </div>
 
         {/* Centered Auth Card */}
-        <section className="flex flex-col gap-5 rounded border border-neutral-300 bg-white p-5 sm:gap-6 sm:p-8">
+        <section className="flex flex-col gap-5 rounded border border-neutral-300 bg-surface p-5 sm:gap-6 sm:p-8">
           <div className="flex flex-col gap-1 text-center">
             <h1 className="text-headline-md text-neutral-900">Sign in</h1>
             <p className="text-pretty text-body-md text-neutral-600">
-              Access your club booking dashboard or facility administration
+              Access your organization dashboard or the administrative review
               queue.
             </p>
           </div>
@@ -97,8 +97,8 @@ export default function LoginPage() {
                 autoComplete="email"
                 required
                 disabled={isPending}
-                placeholder="you@example.com"
-                className="w-full rounded border border-neutral-300 bg-white px-3.5 py-2.5 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                placeholder="name@university.edu"
+                className="w-full rounded border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
               />
             </div>
 
@@ -118,7 +118,7 @@ export default function LoginPage() {
                   required
                   disabled={isPending}
                   placeholder="Enter your password"
-                  className="w-full rounded border border-neutral-300 bg-white py-2.5 pl-3.5 pr-11 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded border border-neutral-300 bg-neutral-50 py-2.5 pl-3.5 pr-11 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-700 disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <button
                   type="button"

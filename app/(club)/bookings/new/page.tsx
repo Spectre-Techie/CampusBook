@@ -66,8 +66,8 @@ export default async function NewBookingPage() {
         </Link>
         <h1 className="text-headline-md text-neutral-900">Request a venue</h1>
         <p className="text-body-md text-neutral-600">
-          Inspect live venue schedules, then submit your event details for
-          administrator approval.
+          Select a campus venue and date to review scheduled reservations, then
+          submit your event particulars for administrative review.
         </p>
       </div>
 

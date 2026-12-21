@@ -6,21 +6,21 @@ import { VenuePreviewCard } from "@/components/landing/VenuePreviewCard";
 const CAPABILITIES = [
   {
     icon: "calendar_month",
-    title: "Check venue availability instantly",
+    title: "Inspect venue availability",
     description:
-      "Browse active campus auditoriums, seminar halls, and meeting venues with clear conflict and blackout visibility before you plan.",
+      "Review active campus auditoriums, lecture halls, and seminar venues with clear conflict and blackout visibility prior to planning.",
   },
   {
     icon: "edit_document",
-    title: "Submit a request in under a minute",
+    title: "Submit structured booking requests",
     description:
-      "Pick your venue, date, time window, and expected attendance. Overlap checks and 15-minute transition buffers run automatically.",
+      "Select a venue, date, time window, and expected attendance. Scheduling overlaps and 15-minute transition buffers are verified automatically.",
   },
   {
     icon: "verified",
-    title: "Get a clear approved or rejected decision",
+    title: "Receive documented approval decisions",
     description:
-      "Track every request from Pending to Approved or Rejected with facility administrator notes and a complete audit record.",
+      "Track every submission from Pending to Approved or Rejected with administrator remarks and an immutable audit record.",
   },
 ];
 
@@ -31,23 +31,23 @@ const WORKFLOW_STEPS = [
     icon: "how_to_reg",
     title: "Register & verify your organization",
     description:
-      "Club leaders create an account in seconds. A Super Administrator verifies the organization in the Club Registry and activates booking access.",
+      "Student organization leaders submit their institutional credentials for registration. A Super Administrator reviews the submission in the Club Registry before activating booking privileges.",
   },
   {
     step: "Step 2",
     number: "2",
     icon: "event_note",
-    title: "Check slots & submit request",
+    title: "Review schedules & submit request",
     description:
-      "Inspect open windows on the venue schedule, enter event title, attendance, and setup notes, and submit with instant conflict validation.",
+      "Inspect open windows on the venue schedule, enter event particulars and expected attendance, and submit with automated conflict validation.",
   },
   {
     step: "Step 3",
     number: "3",
     icon: "fact_check",
-    title: "Admin review & status tracking",
+    title: "Administrative review & status tracking",
     description:
-      "Facility administrators approve or reject (with a required reason). Database exclusion locks guarantee only one booking can win an overlapping slot.",
+      "Facility administrators approve or reject requests with a documented reason. Database exclusion locks guarantee only one reservation can hold an overlapping window.",
   },
 ];
 
@@ -166,7 +166,7 @@ export default function HomePage() {
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 sm:gap-10 sm:px-6 sm:py-16">
             <div className="flex max-w-2xl flex-col gap-2">
               <h2 className="text-headline-md text-neutral-900">
-                Built for fast, accountable campus scheduling
+                Structured for accountable campus scheduling
               </h2>
               <p className="text-body-lg text-neutral-600">
                 Every rule is enforced at the database layer so student
@@ -261,7 +261,7 @@ export default function HomePage() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-4 py-12 sm:px-6 sm:py-14">
             <div className="flex max-w-xl flex-col gap-2">
               <h2 className="text-headline-md text-white">
-                Ready to reserve your next campus venue?
+                Ready to schedule an official campus venue?
               </h2>
               <p className="text-body-lg text-primary-100">
                 Sign in to your organization dashboard or register your club for
@@ -328,7 +328,7 @@ export default function HomePage() {
               href="#roles"
               className="w-fit cursor-pointer text-body-md text-neutral-600 hover:text-primary-700"
             >
-              Who it&apos;s for
+              Who it serves
             </a>
           </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   approveBookingRequest,
@@ -48,6 +49,8 @@ export type VenueStat = {
   total: number;
   approved: number;
   pending: number;
+  rejected: number;
+  cancelled: number;
 };
 
 type FilterTab = "all" | "pending" | "approved" | "rejected" | "cancelled";
@@ -249,16 +252,81 @@ export function RequestsQueueClient({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Page Header */}
-      <div className="flex flex-col gap-0.5">
-        <h1 className="text-headline-md text-neutral-900">
-          Booking Requests Queue
-        </h1>
-        <p className="text-body-md text-neutral-600">
-          Monitor live venue demand, review pending student organization
-          requests, and issue decisions.
-        </p>
+      {/* Page Header + Executive Quick Actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-0.5">
+          <h1 className="text-headline-md text-neutral-900">
+            Administrative Operations &amp; Requests
+          </h1>
+          <p className="text-body-md text-neutral-600">
+            Review student organization venue requests, monitor facility demand,
+            and record formal approval decisions.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/clubs"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded border border-neutral-300 bg-surface px-3.5 py-2 text-label-md text-neutral-900 transition-colors duration-100 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 motion-reduce:transition-none"
+          >
+            <span
+              className="material-symbols-outlined text-[16px] text-primary-700"
+              aria-hidden="true"
+            >
+              groups
+            </span>
+            <span>Club Registry</span>
+          </Link>
+          <Link
+            href="/reports"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded border border-neutral-300 bg-surface px-3.5 py-2 text-label-md text-neutral-900 transition-colors duration-100 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 motion-reduce:transition-none"
+          >
+            <span
+              className="material-symbols-outlined text-[16px] text-primary-700"
+              aria-hidden="true"
+            >
+              analytics
+            </span>
+            <span>Usage Reports</span>
+          </Link>
+        </div>
       </div>
+
+      {/* Pending Organization Registrations Callout */}
+      {metrics.pendingClubs > 0 ? (
+        <div
+          role="status"
+          className="flex flex-col items-start justify-between gap-3 rounded border border-warning-700/35 bg-surface px-4 py-3.5 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-2.5">
+            <span
+              className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-warning-700"
+              aria-hidden="true"
+            >
+              pending_actions
+            </span>
+            <p className="text-body-md text-neutral-900">
+              <strong className="font-mono">{metrics.pendingClubs}</strong>{" "}
+              {metrics.pendingClubs === 1
+                ? "student organization registration is"
+                : "student organization registrations are"}{" "}
+              awaiting credential verification in the Club Registry.
+            </p>
+          </div>
+          <Link
+            href="/clubs"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-label-lg text-primary-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
+          >
+            <span>Review registrations</span>
+            <span
+              className="material-symbols-outlined text-[16px]"
+              aria-hidden="true"
+            >
+              arrow_forward
+            </span>
+          </Link>
+        </div>
+      ) : null}
 
       {/* KPI Metrics Strip */}
       <section
@@ -480,28 +548,67 @@ export function RequestsQueueClient({
               requests.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex flex-col gap-3">
               {venueBreakdown.map((venue) => {
                 const widthPercent = Math.max(
                   8,
                   Math.round((venue.total / maxVenueTotal) * 100)
                 );
+                const segPct = (count: number) =>
+                  venue.total > 0 ? (count / venue.total) * 100 : 0;
+
+                const parts: string[] = [];
+                if (venue.approved > 0) parts.push(`${venue.approved} approved`);
+                if (venue.pending > 0) parts.push(`${venue.pending} pending`);
+                if (venue.rejected > 0) parts.push(`${venue.rejected} rejected`);
+                if (venue.cancelled > 0)
+                  parts.push(`${venue.cancelled} cancelled`);
+
                 return (
-                  <li key={venue.name} className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2 text-body-md">
+                  <li key={venue.name} className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-body-md">
                       <span className="truncate font-medium text-neutral-900">
                         {venue.name}
                       </span>
-                      <span className="shrink-0 text-label-md text-neutral-600 tabular-nums">
-                        {venue.total} total · {venue.approved} approved ·{" "}
-                        {venue.pending} pending
+                      <span className="shrink-0 font-mono text-label-sm text-neutral-600 tabular-nums">
+                        {venue.total} total
+                        {parts.length > 0 ? ` (${parts.join(" · ")})` : ""}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-neutral-100">
                       <div
                         style={{ width: `${widthPercent}%` }}
-                        className="h-full rounded-full bg-primary-700"
-                      />
+                        className="flex h-full overflow-hidden rounded-full"
+                      >
+                        {venue.approved > 0 ? (
+                          <div
+                            style={{ width: `${segPct(venue.approved)}%` }}
+                            className="h-full bg-primary-700"
+                            title={`Approved: ${venue.approved}`}
+                          />
+                        ) : null}
+                        {venue.pending > 0 ? (
+                          <div
+                            style={{ width: `${segPct(venue.pending)}%` }}
+                            className="h-full bg-warning-700"
+                            title={`Pending: ${venue.pending}`}
+                          />
+                        ) : null}
+                        {venue.rejected > 0 ? (
+                          <div
+                            style={{ width: `${segPct(venue.rejected)}%` }}
+                            className="h-full bg-danger-700"
+                            title={`Rejected: ${venue.rejected}`}
+                          />
+                        ) : null}
+                        {venue.cancelled > 0 ? (
+                          <div
+                            style={{ width: `${segPct(venue.cancelled)}%` }}
+                            className="h-full bg-neutral-400"
+                            title={`Cancelled: ${venue.cancelled}`}
+                          />
+                        ) : null}
+                      </div>
                     </div>
                   </li>
                 );
@@ -547,10 +654,12 @@ export function RequestsQueueClient({
             search
           </span>
           <input
+            id="requests-search"
+            name="requests_search"
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Filter by event, club, or venue..."
+            placeholder="Filter by event, organization, or venue..."
             aria-label="Filter booking requests"
             className="min-h-[40px] w-full rounded border border-neutral-300 bg-surface py-1.5 pl-9 pr-3 text-body-md text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus:outline-none focus:ring-1 focus:ring-primary-700"
           />

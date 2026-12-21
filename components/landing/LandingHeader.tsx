@@ -6,7 +6,7 @@ import { useState } from "react";
 const SECTION_LINKS = [
   { href: "#capabilities", label: "Capabilities" },
   { href: "#steps", label: "How it works" },
-  { href: "#roles", label: "Who it's for" },
+  { href: "#roles", label: "Who it serves" },
 ];
 
 export function LandingHeader() {

@@ -139,3 +139,22 @@
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
+
+@media print {
+  header,
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .venue-pass-printable {
+    break-inside: avoid;
+    border-color: #94a3b8 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
